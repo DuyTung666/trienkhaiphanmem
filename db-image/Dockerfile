@@ -15,5 +15,4 @@ RUN apt-get update && \
     apt-get install -y mssql-tools18 unixodbc-dev && \
     rm -rf /var/lib/apt/lists/*
 
-# Chuyển về user mặc định của image sau khi cài đặt xong
-# USER mssql
+ USER mssql
