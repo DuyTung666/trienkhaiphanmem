@@ -2,6 +2,7 @@ pipeline {
     agent any
     
     environment {
+        // Docker configuration
         DOCKER_REGISTRY = "an27122005"
         IMAGE_NAME = "Ecommerce"
         IMAGE_TAG = "${env.BUILD_NUMBER}"
@@ -23,30 +24,32 @@ pipeline {
                 sh 'dotnet test --no-build --verbosity normal'
             }
         }
-
+        
         stage('SonarQube Analysis') {
-    steps {
-        echo 'Running SonarQube analysis...'
-        withSonarQubeEnv('SonarQube') {
-            sh 'dotnet tool install --global dotnet-sonarscanner'
-            withEnv(['PATH+DOTNET=/var/jenkins_home/.dotnet/tools']) {
-                sh "dotnet sonarscanner begin /k:\"${env.SONAR_PROJECT_KEY}\" /n:\"${env.SONAR_PROJECT_NAME}\" /v:\"${env.BUILD_NUMBER}\""
-                sh "dotnet sonarscanner begin /k:\"${env.SONAR_PROJECT_KEY}\" /n:\"${env.SONAR_PROJECT_NAME}\" /v:\"${env.BUILD_NUMBER}\" /d:sonar.javascript.node.maxspace=4096"
-                sh "dotnet build"
-                sh "dotnet sonarscanner end"
+            steps {
+                echo 'Running SonarQube analysis...'
+                script {
+                    withSonarQubeEnv('SonarQube') {
+                        sh 'dotnet tool install --global dotnet-sonarscanner'
+                        withEnv(['PATH+DOTNET=/var/jenkins_home/.dotnet/tools']) {
+                            sh "dotnet sonarscanner begin /k:\"${env.SONAR_PROJECT_KEY}\" /n:\"${env.SONAR_PROJECT_NAME}\" /v:\"${env.BUILD_NUMBER}\" /d:sonar.javascript.node.maxspace=4096"
+                            sh "dotnet build"
+                            sh "dotnet sonarscanner end"
+                        }
+                    }
+                }
             }
         }
-    }
-}
-
-
-    }
         
         stage('Docker Build and Deploy') {
             steps {
                 echo 'Building and deploying Docker containers with docker-compose...'
-                sh "docker-compose down"
-                sh "docker-compose up --build -d"
+                script {
+                    // Dừng và xóa các container cũ
+                    sh "docker-compose down" 
+                    // Build và khởi chạy các container mới dựa trên docker-compose.yml
+                    sh "docker-compose up --build -d"
+                }
             }
         }
     }
@@ -64,3 +67,4 @@ pipeline {
             echo 'Build unstable - check SonarQube configuration'
         }
     }
+}
