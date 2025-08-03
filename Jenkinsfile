@@ -10,28 +10,22 @@ pipeline {
         SONAR_PROJECT_NAME = "Ecommerce Shop"
     }
     
-    stages {
-        stage('SCM') {
+ stage('Test') {
             steps {
-                echo 'Checking out source code...'
-                checkout scm
-            }
-        }
-   withEnv(['PATH+DOTNET=/var/jenkins_home/.dotnet/tools']) {
-        
-        stage('Test') {
-            steps {
-                echo 'Running tests...'
-                sh 'dotnet test --no-build --verbosity normal'
+                withEnv(['PATH+DOTNET=/var/jenkins_home/.dotnet/tools']) {
+                    echo 'Running tests...'
+                    sh 'dotnet test --no-build --verbosity normal'
+                }
             }
         }
         
         stage('SonarQube Analysis') {
             steps {
                 echo 'Running SonarQube analysis...'
-                script {
-                    withSonarQubeEnv('SonarQube') {
-                        sh 'dotnet tool install --global dotnet-sonarscanner'
+                withEnv(['PATH+DOTNET=/var/jenkins_home/.dotnet/tools']) {
+                    script {
+                        withSonarQubeEnv('SonarQube') {
+                            sh 'dotnet tool install --global dotnet-sonarscanner'
                             sh "dotnet sonarscanner begin /k:\"${env.SONAR_PROJECT_KEY}\" /n:\"${env.SONAR_PROJECT_NAME}\" /v:\"${env.BUILD_NUMBER}\" /d:sonar.javascript.node.maxspace=4096"
                             sh "dotnet build"
                             sh "dotnet sonarscanner end"
