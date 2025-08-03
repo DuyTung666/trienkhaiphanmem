@@ -2,137 +2,137 @@ pipeline {
     agent any
     
     environment {
-        // Basic environment variables
-        DOTNET_VERSION = '8.0'
-        DOCKER_IMAGE_NAME = 'ecommerce-shop'
-        DOCKER_TAG = 'latest'
-        CONTAINER_NAME = 'ecommerce-shop-container'
+        // Docker configuration - COMMENTED FOR TESTING
+        // DOCKER_REGISTRY = "an27122005"
+        // IMAGE_NAME = "Ecommerce"
+        // IMAGE_TAG = "${env.BUILD_NUMBER}"
         
-        // Database connection string (có thể thêm vào Jenkins credentials sau)
-        DB_CONNECTION_STRING = 'Server=BachAn\\SQLEXPRESS;Database=BaiTapWeb;User ID=an27122005;Password=An27122005@;Encrypt=False;TrustServerCertificate=True;'
+        // SonarQube configuration
+        SONAR_PROJECT_KEY = "EcommerceShop"
+        SONAR_PROJECT_NAME = "Ecommerce Shop"
     }
     
     stages {
-        stage('Checkout') {
+        stage('SCM') {
             steps {
-                script {
-                    // Checkout code từ GitHub private repository
-                    checkout scm
-                    echo "Checking out code from GitHub repository"
-                }
-            }
-        }
-        
-        stage('Restore Dependencies') {
-            steps {
-                script {
-                    echo "Restoring .NET dependencies..."
-                    sh 'dotnet restore'
-                }
-            }
-        }
-        
-        stage('Build') {
-            steps {
-                script {
-                    echo "Building application..."
-                    sh 'dotnet build --no-restore --configuration Release'
-                }
+                echo 'Checking out source code...'
+                checkout scm
             }
         }
         
         stage('Test') {
             steps {
-                script {
-                    echo "Running tests..."
-                    // Tìm và chạy tất cả test projects nếu có
-                    sh '''
-                        find . -name "*.Tests.csproj" -o -name "*Test.csproj" | while read testproj; do
-                            echo "Running tests in $testproj"
-                            dotnet test "$testproj" --no-build --configuration Release --verbosity normal
-                        done
-                    '''
-                }
-            }
-            post {
-                always {
-                    // Publish test results nếu có
-                    publishTestResults testResultsPattern: '**/TestResults/*.xml'
-                }
+                echo 'Running tests...'
+                bat 'dotnet test --no-build --verbosity normal'
             }
         }
         
-        stage('Database Migration') {
+        stage('SonarQube Analysis') {
             steps {
+                echo 'Running SonarQube analysis...'
                 script {
-                    echo "Running database migrations..."
-                    sh '''
-                        # Tạo migration script
-                        dotnet ef migrations script --idempotent --output migration.sql
-                        
-                        # Chạy migrations (chỉ khi có connection string)
-                        if [ ! -z "$DB_CONNECTION_STRING" ]; then
-                            dotnet ef database update
-                        else
-                            echo "Skipping database migration - no connection string provided"
-                        fi
-                    '''
+                    def scannerHome = tool 'SonarScanner for .NET'
+                    withSonarQubeEnv('SonarQube') {
+                        bat "\"${scannerHome}\\SonarScanner.MSBuild.exe\" begin /k:\"${env.SONAR_PROJECT_KEY}\" /n:\"${env.SONAR_PROJECT_NAME}\" /v:\"${env.BUILD_NUMBER}\""
+                        bat "dotnet build"
+                        bat "\"${scannerHome}\\SonarScanner.MSBuild.exe\" end"
+                    }
                 }
             }
         }
         
+        // COMMENTED: Docker Build Stage - FOR TESTING ONLY
+        /*
         stage('Build Docker Image') {
             steps {
+                echo 'Building Docker image...'
                 script {
-                    echo "Building Docker image..."
-                    
-                    // Build Docker image
-                    sh "docker build -t ${DOCKER_IMAGE_NAME}:${DOCKER_TAG} ."
+                    try {
+                        // Kiểm tra Docker
+                        bat 'docker --version'
+                        bat 'docker info'
+                        
+                        // Kiểm tra files
+                        bat 'dir'
+                        bat 'type Dockerfile'
+                        
+                        // Build Docker image với tên đầy đủ (lowercase)
+                        def imageName = "${env.DOCKER_REGISTRY}/${env.IMAGE_NAME}:${env.IMAGE_TAG}"
+                        def latestImageName = "${env.DOCKER_REGISTRY}/${env.IMAGE_NAME}:latest"
+                        
+                        echo "Building image: ${imageName}"
+                        bat "docker build -t ${imageName} ."
+                        
+                        // Tag as latest
+                        echo "Tagging as latest: ${latestImageName}"
+                        bat "docker tag ${imageName} ${latestImageName}"
+                        
+                        // Kiểm tra images đã build
+                        bat 'docker images | findstr an27122005'
+                        
+                        echo 'Docker image built successfully!'
+                    } catch (Exception e) {
+                        echo 'Docker build failed: ' + e.getMessage()
+                        echo 'Please ensure Docker is installed and running on Jenkins server'
+                        currentBuild.result = 'FAILURE'
+                        error('Docker build failed')
+                    }
                 }
             }
         }
+        */
         
-        stage('Deploy') {
-            when {
-                branch 'main' // Chỉ deploy khi ở branch main
-            }
+        // COMMENTED: Docker Push Stage - FOR TESTING ONLY
+        /*
+        stage('Push to Docker Hub') {
             steps {
+                echo 'Pushing to Docker Hub...'
                 script {
-                    echo "Deploying application..."
-                    
-                    // Stop existing container
-                    sh "docker stop ${CONTAINER_NAME} || true"
-                    sh "docker rm ${CONTAINER_NAME} || true"
-                    
-                    // Run new container
-                    sh '''
-                        docker run -d \
-                            --name ${CONTAINER_NAME} \
-                            -p 80:80 \
-                            -p 443:443 \
-                            -e "ASPNETCORE_ENVIRONMENT=Production" \
-                            -e "ConnectionStrings__DefaultConnection=${DB_CONNECTION_STRING}" \
-                            ${DOCKER_IMAGE_NAME}:${DOCKER_TAG}
-                    '''
+                    try {
+                        withCredentials([usernamePassword(credentialsId: 'docker-hub-credentials', usernameVariable: 'DOCKER_USERNAME', passwordVariable: 'DOCKER_PASSWORD')]) {
+                            // Login to Docker Hub
+                            bat 'echo %DOCKER_PASSWORD% | docker login -u %DOCKER_USERNAME% --password-stdin'
+                            
+                            // Kiểm tra images trước khi push
+                            bat 'docker images | findstr an27122005'
+                            
+                            def imageName = "${env.DOCKER_REGISTRY}/${env.IMAGE_NAME}:${env.IMAGE_TAG}"
+                            def latestImageName = "${env.DOCKER_REGISTRY}/${env.IMAGE_NAME}:latest"
+                            
+                            // Push images
+                            echo "Pushing image: ${imageName}"
+                            bat "docker push ${imageName}"
+                            
+                            echo "Pushing latest image: ${latestImageName}"
+                            bat "docker push ${latestImageName}"
+                            
+                            echo 'Docker images pushed successfully!'
+                        }
+                    } catch (Exception e) {
+                        echo 'Docker push failed: ' + e.getMessage()
+                        echo 'Please check Docker Hub credentials and network connection'
+                        currentBuild.result = 'FAILURE'
+                        error('Docker push failed')
+                    }
                 }
             }
         }
+        */
     }
     
     post {
-        always {
-            // Cleanup
-            echo "Cleaning up workspace..."
-            cleanWs()
-        }
         success {
-            echo "Pipeline completed successfully!"
+            echo 'Build succeeded!'
+            echo 'SonarQube analysis completed. Check: http://localhost:9000'
+            // COMMENTED: Docker message - FOR TESTING ONLY
+            // echo "Docker images pushed to: ${env.DOCKER_REGISTRY}/${env.IMAGE_NAME}:${env.IMAGE_TAG}"
         }
         failure {
-            echo "Pipeline failed!"
+            echo 'Build failed!'
+            echo 'Check the console output for detailed error information'
         }
         unstable {
-            echo "Pipeline is unstable!"
+            echo 'Build unstable - check SonarQube configuration'
         }
     }
-} 
+}
