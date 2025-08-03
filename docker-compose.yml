@@ -16,7 +16,9 @@ services:
     restart: unless-stopped
 
   db:
-    image: mcr.microsoft.com/mssql/server:2022-latest
+    # Sử dụng 'build' thay vì 'image' để tạo image tùy chỉnh
+    # Docker sẽ tìm file Dockerfile trong thư mục 'db-image'
+    build: ./db-image 
     container_name: mssql-db
     environment:
       - ACCEPT_EULA=Y
@@ -32,6 +34,7 @@ services:
       - my-network
     restart: unless-stopped
     healthcheck:
+      # Lệnh healthcheck không thay đổi, vì giờ đây image tùy chỉnh đã có sqlcmd
       test: ["CMD-SHELL", "/opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P Password123! -Q 'SELECT 1' -b -o /dev/null || exit 1"]
       interval: 30s
       timeout: 10s
@@ -46,9 +49,6 @@ services:
     networks:
       - my-network
     environment:
-      # SonarQube lts-community mặc định không có driver SQL Server.
-      # Bạn cần đảm bảo đã cấu hình đúng.
-      # Đây là một giả định, có thể cần image SonarQube tùy chỉnh.
       - sonar.jdbc.url=jdbc:sqlserver://db:1433;databaseName=sonarqube;trustServerCertificate=true
       - sonar.jdbc.username=sa
       - sonar.jdbc.password=Password123!
@@ -60,7 +60,6 @@ services:
     depends_on:
       - db
     restart: unless-stopped
-    # Dòng này cần thiết để đảm bảo SonarQube chờ DB sẵn sàng
     healthcheck:
       test: ["CMD-SHELL", "wget -q http://localhost:9000/api/server/version -O /dev/null"]
       interval: 10s
@@ -79,7 +78,7 @@ services:
       - jenkins_home:/var/jenkins_home
       - /var/run/docker.sock:/var/run/docker.sock
     networks:
-      - my-network  # Đưa Jenkins vào cùng mạng tùy chỉnh
+      - my-network
     depends_on:
       - sonarqube
     restart: unless-stopped
