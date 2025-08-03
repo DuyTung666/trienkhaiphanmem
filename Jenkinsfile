@@ -33,19 +33,24 @@ pipeline {
         }
         
         stage('SonarQube Analysis') {
-    steps {
-        script {
-            withSonarQubeEnv('SonarQube') {
-                withEnv(['PATH+DOTNET=/var/jenkins_home/.dotnet/tools']) {
-                    sh 'dotnet tool install --global dotnet-sonarscanner'
-                    sh "dotnet sonarscanner begin /k:\"${env.SONAR_PROJECT_KEY}\" /n:\"${env.SONAR_PROJECT_NAME}\" /v:\"${env.BUILD_NUMBER}\" /d:sonar.javascript.node.maxspace=4096"
-                    sh "dotnet build"
-                    sh "dotnet sonarscanner end"
+            steps {
+                script {
+                    withSonarQubeEnv('SonarQube') {
+                        echo "Starting SonarQube analysis..."
+                        
+                        // Sử dụng MSBuild SonarScanner thay vì dotnet tool
+                        def scannerHome = tool 'SonarScanner for .NET'
+                        withEnv(['PATH+DOTNET=/var/jenkins_home/.dotnet/tools']) {
+                            sh "\"${scannerHome}/SonarScanner.MSBuild.exe\" begin /k:\"${env.SONAR_PROJECT_KEY}\" /n:\"${env.SONAR_PROJECT_NAME}\" /v:\"${env.BUILD_NUMBER}\""
+                            sh "dotnet build"
+                            sh "\"${scannerHome}/SonarScanner.MSBuild.exe\" end"
+                        }
+                        
+                        echo "SonarQube analysis completed!"
+                    }
                 }
             }
         }
-    }
-}
         
         stage('Docker Build and Deploy') {
             steps {
