@@ -35,13 +35,12 @@ pipeline {
         stage('SonarQube Analysis') {
             steps {
                 echo 'Running SonarQube analysis...'
-                script {
-                    def scannerHome = tool 'SonarScanner for .NET'
-                    withSonarQubeEnv('SonarQube') {
-                        sh "\"${scannerHome}/SonarScanner.MSBuild.exe\" begin /k:\"${env.SONAR_PROJECT_KEY}\" /n:\"${env.SONAR_PROJECT_NAME}\" /v:\"${env.BUILD_NUMBER}\""
-                        sh "dotnet build"
-                        sh "\"${scannerHome}\\SonarScanner.MSBuild.exe\" end"
-                    }
+                withSonarQubeEnv('SonarQube') {
+                sh 'dotnet tool install --global dotnet-sonarscanner'
+                sh 'dotnet sonarscanner begin /k:"${env.SONAR_PROJECT_KEY}" /n:"${env.SONAR_PROJECT_NAME}" /v:"${env.BUILD_NUMBER}"'
+                sh "dotnet build"
+                sh 'dotnet sonarscanner end'
+            }
                 }
             }
         }
