@@ -2,7 +2,7 @@ pipeline {
     agent any
     
     tools {
-        dotnet 'dotnet-sdk-8.0' 
+        dotnetsdk 'dotnet-sdk-8.0' 
     }
     
     environment {
