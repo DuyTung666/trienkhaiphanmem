@@ -34,24 +34,28 @@ pipeline {
             steps {
                 script {
                     withSonarQubeEnv('SonarQube') {
-                        echo "Starting SonarQube analysis..."
+                        // Khối này thêm thư mục công cụ .NET vào PATH
+                        // Đây là cách đúng để xử lý các công cụ global trong Jenkins
+                        withEnv(["PATH+DOTNET_TOOLS=${HOME}/.dotnet/tools"]) {
+                            echo "Starting SonarQube analysis..."
 
-                        // Bước 1: Cài đặt công cụ dotnet-sonarscanner
-                        sh 'dotnet tool install --global dotnet-sonarscanner'
-
-                        // Bước 2: Bắt đầu phân tích
-                        sh "dotnet sonarscanner begin /k:\"${env.SONAR_PROJECT_KEY}\" /n:\"${env.SONAR_PROJECT_NAME}\" /v:\"${env.BUILD_NUMBER}\""
-
-                        // Bước 3: Build dự án.
-                        sh 'dotnet build'
-
-                        // Bước 4: Chạy Unit tests để thu thập dữ liệu coverage và test results
-                        sh 'dotnet test'
-
-                        // Bước 5: Kết thúc phân tích và gửi dữ liệu lên SonarQube
-                        sh 'dotnet sonarscanner end'
-                        
-                        echo "SonarQube analysis completed!"
+                            // Bước 1: Cài đặt công cụ dotnet-sonarscanner
+                            sh 'dotnet tool install --global dotnet-sonarscanner'
+    
+                            // Bước 2: Bắt đầu phân tích
+                            sh "dotnet sonarscanner begin /k:\"${env.SONAR_PROJECT_KEY}\" /n:\"${env.SONAR_PROJECT_NAME}\" /v:\"${env.BUILD_NUMBER}\""
+    
+                            // Bước 3: Build dự án.
+                            sh 'dotnet build'
+    
+                            // Bước 4: Chạy Unit tests để thu thập dữ liệu coverage và test results
+                            sh 'dotnet test'
+    
+                            // Bước 5: Kết thúc phân tích và gửi dữ liệu lên SonarQube
+                            sh 'dotnet sonarscanner end'
+                            
+                            echo "SonarQube analysis completed!"
+                        }
                     }
                 }
             }
