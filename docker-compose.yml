@@ -1,4 +1,4 @@
-﻿version: '3.7'
+﻿# Removed version as it's obsolete in newer Docker Compose versions
 
 services:
   Ecommerce:
@@ -12,8 +12,7 @@ services:
       - ASPNETCORE_ENVIRONMENT=Production
       - ConnectionStrings__DefaultConnection=Server=db;Database=BaiTapWeb;User=sa;Password=An27122005@;TrustServerCertificate=True
     depends_on:
-      db:
-        condition: service_healthy
+      - db
     restart: unless-stopped
 
   db:
@@ -24,6 +23,7 @@ services:
       - SA_PASSWORD=An27122005@
       - MSSQL_PID=Express
       - MSSQL_TCP_PORT=1433
+      - MSSQL_AGENT_ENABLED=true
     ports:
       - "1433:1433"
     volumes:
@@ -32,11 +32,11 @@ services:
       - my-network
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "/opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P An27122005@ -Q 'SELECT 1' || exit 1"]
-      interval: 10s
-      timeout: 3s
-      retries: 10
-      start_period: 10s
+      test: ["CMD-SHELL", "/opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P An27122005@ -Q 'SELECT 1' -b -o /dev/null || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
 
   sonarqube:
     image: sonarqube:lts-community
