@@ -6,6 +6,7 @@ pipeline {
     }
     
     environment {
+        DOTNET_SYSTEM_GLOBALIZATION_INVARIANT = "1"
         DOCKER_REGISTRY = "an27122005"
         IMAGE_NAME = "Ecommerce"
         IMAGE_TAG = "${env.BUILD_NUMBER}"
