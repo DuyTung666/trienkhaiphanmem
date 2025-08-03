@@ -3,7 +3,6 @@ pipeline {
     
     tools {
         dotnetsdk 'dotnet-sdk-8.0' 
-        msbuildsqrunner 'SonarScanner for .NET'
     }
 
     environment {
