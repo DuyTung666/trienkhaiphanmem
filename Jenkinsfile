@@ -2,7 +2,6 @@ pipeline {
     agent any
     
     environment {
-        // Docker configuration
         DOCKER_REGISTRY = "an27122005"
         IMAGE_NAME = "Ecommerce"
         IMAGE_TAG = "${env.BUILD_NUMBER}"
@@ -10,7 +9,15 @@ pipeline {
         SONAR_PROJECT_NAME = "Ecommerce Shop"
     }
     
- stage('Test') {
+    stages {
+        stage('SCM') {
+            steps {
+                echo 'Checking out source code...'
+                checkout scm
+            }
+        }
+        
+        stage('Test') {
             steps {
                 withEnv(['PATH+DOTNET=/var/jenkins_home/.dotnet/tools']) {
                     echo 'Running tests...'
@@ -21,7 +28,6 @@ pipeline {
         
         stage('SonarQube Analysis') {
             steps {
-                echo 'Running SonarQube analysis...'
                 withEnv(['PATH+DOTNET=/var/jenkins_home/.dotnet/tools']) {
                     script {
                         withSonarQubeEnv('SonarQube') {
@@ -35,16 +41,11 @@ pipeline {
             }
         }
         
-        // Stage mới để build và triển khai bằng Docker Compose
         stage('Docker Build and Deploy') {
             steps {
                 echo 'Building and deploying Docker containers with docker-compose...'
-                script {
-                    // Dừng và xóa các container cũ
-                    sh "docker-compose down" 
-                    // Build và khởi chạy các container mới dựa trên docker-compose.yml
-                    sh "docker-compose up --build -d"
-                }
+                sh "docker-compose down"
+                sh "docker-compose up --build -d"
             }
         }
     }
