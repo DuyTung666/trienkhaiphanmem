@@ -61,8 +61,8 @@ pipeline {
         stage('Docker Build and Deploy') {
             steps {
                 echo 'Building and deploying Docker containers with docker-compose...'
-                sh 'sudo apt-get update'
-                sh 'sudo apt-get install -y docker-compose'
+                sh 'apt-get update'
+                sh 'apt-get install -y docker-compose'
                 sh "docker-compose down"
                 sh "docker-compose up --build -d"
             }
