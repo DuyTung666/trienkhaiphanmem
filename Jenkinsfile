@@ -1,28 +1,4 @@
-pipeline {
-    agent any
-    
-    tools {
-        dotnetsdk 'dotnet-sdk-8.0' 
-        nodejs 'nodejs-24.5.0'
-    }
-    
-    environment {
-        DOTNET_SYSTEM_GLOBALIZATION_INVARIANT = "1"
-        DOCKER_REGISTRY = "an27122005"
-        IMAGE_NAME = "ecommerce"
-        IMAGE_TAG = "${env.BUILD_NUMBER}"
-        SONAR_PROJECT_KEY = "Ecommerce"
-        SONAR_PROJECT_NAME = "Ecommerce"
-    }
-    
-    stages {
-        stage('SCM') {
-            steps {
-                echo 'Checking out source code...'
-                checkout scm
-            }
-        }
-        
+       
 pipeline {
     agent any
     
