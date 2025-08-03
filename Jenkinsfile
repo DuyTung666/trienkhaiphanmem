@@ -4,7 +4,6 @@ pipeline {
     tools {
         dotnetsdk 'dotnet-sdk-8.0' 
         nodejs 'nodejs-24.5.0'
-        msbuildsqrunner 'sonar-scanner-msbuild'
     }
     
     environment {
