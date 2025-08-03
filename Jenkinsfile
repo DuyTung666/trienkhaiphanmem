@@ -2,8 +2,8 @@ pipeline {
     agent any
     
     tools {
-        dotnet 'dotnet-sdk-8.0' 
-        dotnet 'SonarScanner for .NET'
+        dotnetsdk 'dotnet-sdk-8.0' 
+        msbuildsqrunner 'SonarScanner for .NET'
     }
 
     environment {
