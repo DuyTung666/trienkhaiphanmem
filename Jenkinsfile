@@ -9,10 +9,10 @@ pipeline {
     environment {
         DOTNET_SYSTEM_GLOBALIZATION_INVARIANT = "1"
         DOCKER_REGISTRY = "an27122005"
-        IMAGE_NAME = "Ecommerce"
+        IMAGE_NAME = "ecommerce"
         IMAGE_TAG = "${env.BUILD_NUMBER}"
-        SONAR_PROJECT_KEY = "EcommerceShop"
-        SONAR_PROJECT_NAME = "Ecommerce Shop"
+        SONAR_PROJECT_KEY = "Ecommerce"
+        SONAR_PROJECT_NAME = "Ecommerce"
     }
     
     stages {

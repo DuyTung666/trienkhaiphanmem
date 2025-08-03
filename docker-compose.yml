@@ -1,9 +1,9 @@
-﻿version: '3.8'
+﻿
 
 services:
   Ecommerce:
     build: .
-    image: an27122005/Ecommmerce:latest
+    image: an27122005/ecommmerce:latest
     ports:
       - "88:80"
     environment:
@@ -24,5 +24,44 @@ services:
       - sqlserver_data:/var/opt/mssql
     restart: unless-stopped
 
+  sonarqube:
+    image: sonarqube:lts-community
+    ports:
+      - "9000:9000"
+    environment:
+      # Cấu hình SonarQube để sử dụng SQL Server
+      - sonar.jdbc.url=jdbc:sqlserver://db:1433;databaseName=sonarqube;trustServerCertificate=true
+      - sonar.jdbc.username=sa
+      - sonar.jdbc.password=An27122005@
+      - sonar.es.bootstrap.checks.disable=true
+    volumes:
+      - sonarqube_data:/opt/sonarqube/data
+      - sonarqube_extensions:/opt/sonarqube/extensions
+      - sonarqube_logs:/opt/sonarqube/logs
+    depends_on:
+      - db
+    restart: unless-stopped
+
+  jenkins:
+    image: jenkins/jenkins:lts
+    privileged: true
+    user: root
+    ports:
+      - "2020:8080"
+      - "50000:50000"
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - default # Sử dụng mạng mặc định
+    depends_on:
+      - sonarqube
+    restart: unless-stopped  
+   
+
 volumes:
   sqlserver_data:
+  sonarqube_data:
+  sonarqube_extensions:
+  sonarqube_logs:
+  jenkins_home:  
