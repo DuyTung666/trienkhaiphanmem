@@ -63,4 +63,3 @@ pipeline {
             echo 'Build unstable - check SonarQube configuration'
         }
     }
-}
