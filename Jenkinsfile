@@ -1,6 +1,11 @@
 pipeline {
     agent any
     
+    tools {
+        dotnet 'dotnet-sdk-8.0' 
+        dotnet 'SonarScanner for .NET'
+    }
+
     environment {
         // Docker configuration - COMMENTED FOR TESTING
         // DOCKER_REGISTRY = "an27122005"
