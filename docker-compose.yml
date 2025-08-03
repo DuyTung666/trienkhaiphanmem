@@ -1,4 +1,4 @@
-﻿
+﻿version: '3.7'
 
 services:
   Ecommerce:
@@ -6,6 +6,8 @@ services:
     image: an27122005/ecommmerce:latest
     ports:
       - "88:80"
+    networks:
+      - my-network
     environment:
       - ASPNETCORE_ENVIRONMENT=Production
       - ConnectionStrings__DefaultConnection=Server=db;Database=BaiTapWeb;User=sa;Password=An27122005@;TrustServerCertificate=True
@@ -15,6 +17,7 @@ services:
 
   db:
     image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: mssql-db
     environment:
       - ACCEPT_EULA=Y
       - SA_PASSWORD=An27122005@
@@ -22,14 +25,21 @@ services:
       - "1433:1433"
     volumes:
       - sqlserver_data:/var/opt/mssql
+    networks:
+      - my-network
     restart: unless-stopped
 
   sonarqube:
     image: sonarqube:lts-community
+    container_name: sonarqube
     ports:
       - "9000:9000"
+    networks:
+      - my-network
     environment:
-      # Cấu hình SonarQube để sử dụng SQL Server
+      # SonarQube lts-community mặc định không có driver SQL Server.
+      # Bạn cần đảm bảo đã cấu hình đúng.
+      # Đây là một giả định, có thể cần image SonarQube tùy chỉnh.
       - sonar.jdbc.url=jdbc:sqlserver://db:1433;databaseName=sonarqube;trustServerCertificate=true
       - sonar.jdbc.username=sa
       - sonar.jdbc.password=An27122005@
@@ -41,9 +51,16 @@ services:
     depends_on:
       - db
     restart: unless-stopped
+    # Dòng này cần thiết để đảm bảo SonarQube chờ DB sẵn sàng
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q http://localhost:9000/api/server/version -O /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   jenkins:
     image: jenkins/jenkins:lts
+    container_name: jenkins
     privileged: true
     user: root
     ports:
@@ -53,15 +70,18 @@ services:
       - jenkins_home:/var/jenkins_home
       - /var/run/docker.sock:/var/run/docker.sock
     networks:
-      - default # Sử dụng mạng mặc định
+      - my-network  # Đưa Jenkins vào cùng mạng tùy chỉnh
     depends_on:
       - sonarqube
-    restart: unless-stopped  
-   
+    restart: unless-stopped
+
+networks:
+  my-network:
+    driver: bridge
 
 volumes:
   sqlserver_data:
   sonarqube_data:
   sonarqube_extensions:
   sonarqube_logs:
-  jenkins_home:  
+  jenkins_home:

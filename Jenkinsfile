@@ -72,7 +72,7 @@ pipeline {
     post {
         success {
             echo 'Build succeeded!'
-            echo 'SonarQube analysis completed. Check: http://localhost:9000'
+            echo 'SonarQube analysis completed. Check: http://sonarqube:9000'
         }
         failure {
             echo 'Build failed!'
