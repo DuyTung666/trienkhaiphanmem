@@ -1,8 +1,11 @@
 pipeline {
     agent any
     
+    tools {
+        dotnet 'dotnet-sdk-8.0' 
+    }
+    
     environment {
-        // Docker configuration
         DOCKER_REGISTRY = "an27122005"
         IMAGE_NAME = "Ecommerce"
         IMAGE_TAG = "${env.BUILD_NUMBER}"
@@ -20,18 +23,19 @@ pipeline {
         
         stage('Test') {
             steps {
-                echo 'Running tests...'
-                sh 'dotnet test --no-build --verbosity normal'
+                withEnv(['PATH+DOTNET=/var/jenkins_home/.dotnet/tools']) {
+                    echo 'Running tests...'
+                    sh 'dotnet test --no-build --verbosity normal'
+                }
             }
         }
         
         stage('SonarQube Analysis') {
             steps {
-                echo 'Running SonarQube analysis...'
-                script {
-                    withSonarQubeEnv('SonarQube') {
-                        sh 'dotnet tool install --global dotnet-sonarscanner'
-                        withEnv(['PATH+DOTNET=/var/jenkins_home/.dotnet/tools']) {
+                withEnv(['PATH+DOTNET=/var/jenkins_home/.dotnet/tools']) {
+                    script {
+                        withSonarQubeEnv('SonarQube') {
+                            sh 'dotnet tool install --global dotnet-sonarscanner'
                             sh "dotnet sonarscanner begin /k:\"${env.SONAR_PROJECT_KEY}\" /n:\"${env.SONAR_PROJECT_NAME}\" /v:\"${env.BUILD_NUMBER}\" /d:sonar.javascript.node.maxspace=4096"
                             sh "dotnet build"
                             sh "dotnet sonarscanner end"
@@ -44,12 +48,8 @@ pipeline {
         stage('Docker Build and Deploy') {
             steps {
                 echo 'Building and deploying Docker containers with docker-compose...'
-                script {
-                    // Dừng và xóa các container cũ
-                    sh "docker-compose down" 
-                    // Build và khởi chạy các container mới dựa trên docker-compose.yml
-                    sh "docker-compose up --build -d"
-                }
+                sh "docker-compose down"
+                sh "docker-compose up --build -d"
             }
         }
     }
