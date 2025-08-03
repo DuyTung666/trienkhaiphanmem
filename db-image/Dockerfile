@@ -1,6 +1,9 @@
 ﻿# Sử dụng image SQL Server 2022 chính thức làm base
 FROM mcr.microsoft.com/mssql/server:2022-latest
 
+# Chuyển sang user root để có quyền cài đặt
+USER root
+
 # Cài đặt các gói phụ thuộc và mssql-tools
 # Các bước này đảm bảo rằng công cụ sqlcmd được cài đặt trong image
 # giúp healthcheck chạy thành công.
@@ -11,3 +14,6 @@ RUN apt-get update && \
     apt-get update && \
     apt-get install -y mssql-tools18 unixodbc-dev && \
     rm -rf /var/lib/apt/lists/*
+
+# Chuyển về user mặc định của image sau khi cài đặt xong
+# USER mssql
