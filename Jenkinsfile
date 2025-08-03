@@ -11,6 +11,7 @@ pipeline {
         // IMAGE_NAME = "Ecommerce"
         // IMAGE_TAG = "${env.BUILD_NUMBER}"
         
+        DOTNET_SYSTEM_GLOBALIZATION_INVARIANT = "1"
         // SonarQube configuration
         SONAR_PROJECT_KEY = "Ecommerce"
         SONAR_PROJECT_NAME = "Ecommerce"
