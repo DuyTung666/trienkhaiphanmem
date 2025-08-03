@@ -17,6 +17,7 @@ pipeline {
                 checkout scm
             }
         }
+   withEnv(['PATH+DOTNET=/var/jenkins_home/.dotnet/tools']) {
         
         stage('Test') {
             steps {
@@ -31,7 +32,6 @@ pipeline {
                 script {
                     withSonarQubeEnv('SonarQube') {
                         sh 'dotnet tool install --global dotnet-sonarscanner'
-                        withEnv(['PATH+DOTNET=/var/jenkins_home/.dotnet/tools']) {
                             sh "dotnet sonarscanner begin /k:\"${env.SONAR_PROJECT_KEY}\" /n:\"${env.SONAR_PROJECT_NAME}\" /v:\"${env.BUILD_NUMBER}\" /d:sonar.javascript.node.maxspace=4096"
                             sh "dotnet build"
                             sh "dotnet sonarscanner end"
