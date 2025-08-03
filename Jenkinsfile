@@ -35,7 +35,6 @@ pipeline {
                 script {
                     withSonarQubeEnv('SonarQube') {
                         // Khối này thêm thư mục công cụ .NET vào PATH
-                        // Đây là cách đúng để xử lý các công cụ global trong Jenkins
                         withEnv(["PATH+DOTNET_TOOLS=${HOME}/.dotnet/tools"]) {
                             echo "Starting SonarQube analysis..."
 
@@ -43,7 +42,8 @@ pipeline {
                             sh 'dotnet tool install --global dotnet-sonarscanner'
     
                             // Bước 2: Bắt đầu phân tích
-                            sh "dotnet sonarscanner begin /k:\"${env.SONAR_PROJECT_KEY}\" /n:\"${env.SONAR_PROJECT_NAME}\" /v:\"${env.BUILD_NUMBER}\""
+                            // Truyền các tham số host.url và login token một cách tường minh
+                            sh "dotnet sonarscanner begin /k:\"${env.SONAR_PROJECT_KEY}\" /n:\"${env.SONAR_PROJECT_NAME}\" /v:\"${env.BUILD_NUMBER}\" /d:sonar.login=\"${SONAR_AUTH_TOKEN}\" /d:sonar.host.url=\"${SONAR_HOST_URL}\""
     
                             // Bước 3: Build dự án.
                             sh 'dotnet build'
@@ -52,7 +52,8 @@ pipeline {
                             sh 'dotnet test'
     
                             // Bước 5: Kết thúc phân tích và gửi dữ liệu lên SonarQube
-                            sh 'dotnet sonarscanner end'
+                            // Cần truyền lại login token ở lệnh end
+                            sh "dotnet sonarscanner end /d:sonar.login=\"${SONAR_AUTH_TOKEN}\""
                             
                             echo "SonarQube analysis completed!"
                         }
