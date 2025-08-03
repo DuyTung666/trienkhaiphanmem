@@ -5,7 +5,7 @@ services:
     build: .
     image: an27122005/ecommmerce:latest
     ports:
-      - "88:80"
+      - "8900:80"
     networks:
       - my-network
     environment:
@@ -16,30 +16,14 @@ services:
     restart: unless-stopped
 
   db:
-    # Sử dụng 'build' thay vì 'image' để tạo image tùy chỉnh
-    # Docker sẽ tìm file Dockerfile trong thư mục 'db-image'
-    build: ./db-image 
-    container_name: mssql-db
+    image: mcr.microsoft.com/mssql/server:2022-latest
     environment:
-      - ACCEPT_EULA=Y
-      - SA_PASSWORD=Password123!
-      - MSSQL_PID=Express
-      - MSSQL_TCP_PORT=1433
-      - MSSQL_AGENT_ENABLED=true
+      SA_PASSWORD: "Password123!"
+      ACCEPT_EULA: "Y"
     ports:
       - "1433:1433"
     volumes:
-      - sqlserver_data:/var/opt/mssql
-    networks:
-      - my-network
-    restart: unless-stopped
-    healthcheck:
-      # Lệnh healthcheck không thay đổi, vì giờ đây image tùy chỉnh đã có sqlcmd
-      test: ["CMD-SHELL", "/opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P Password123! -Q 'SELECT 1' -b -o /dev/null || exit 1"]
-      interval: 30s
-      timeout: 10s
-      retries: 5
-      start_period: 60s
+      - mssql_data:/var/opt/mssql
 
   sonarqube:
     image: sonarqube:lts-community
