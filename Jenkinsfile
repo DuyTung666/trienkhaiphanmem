@@ -34,19 +34,19 @@ pipeline {
         }
         
         stage('SonarQube Analysis') {
-            steps {
+    steps {
+        script {
+            withSonarQubeEnv('SonarQube') {
                 withEnv(['PATH+DOTNET=/var/jenkins_home/.dotnet/tools']) {
-                    script {
-                        withSonarQubeEnv('SonarQube') {
-                            sh 'dotnet tool install --global dotnet-sonarscanner'
-                            sh "dotnet sonarscanner begin /k:\"${env.SONAR_PROJECT_KEY}\" /n:\"${env.SONAR_PROJECT_NAME}\" /v:\"${env.BUILD_NUMBER}\" /d:sonar.javascript.node.maxspace=4096"
-                            sh "dotnet build"
-                            sh "dotnet sonarscanner end"
-                        }
-                    }
+                    sh 'dotnet tool install --global dotnet-sonarscanner'
+                    sh "dotnet sonarscanner begin /k:\"${env.SONAR_PROJECT_KEY}\" /n:\"${env.SONAR_PROJECT_NAME}\" /v:\"${env.BUILD_NUMBER}\" /d:sonar.javascript.node.maxspace=4096"
+                    sh "dotnet build"
+                    sh "dotnet sonarscanner end"
                 }
             }
         }
+    }
+}
         
         stage('Docker Build and Deploy') {
             steps {
