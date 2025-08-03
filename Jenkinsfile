@@ -38,26 +38,17 @@ pipeline {
                         withEnv(["PATH+DOTNET_TOOLS=${HOME}/.dotnet/tools"]) {
                             echo "Starting SonarQube analysis..."
 
-                            // Cần phải định nghĩa các biến này một lần nữa để Jenkins sandbox chấp nhận
-                            // Các biến này được inject bởi withSonarQubeEnv
                             def sonarHostUrl = env.SONAR_HOST_URL
                             def sonarAuthToken = env.SONAR_AUTH_TOKEN
 
-                            // Bước 1: Cài đặt công cụ dotnet-sonarscanner
                             sh 'dotnet tool install --global dotnet-sonarscanner'
-    
-                            // Bước 2: Bắt đầu phân tích
-                            // Truyền các tham số host.url và login token một cách tường minh
+                            sh 'npm install -g npm'
+                            sh 'node -v'
                             sh "dotnet sonarscanner begin /k:\"${env.SONAR_PROJECT_KEY}\" /n:\"${env.SONAR_PROJECT_NAME}\" /v:\"${env.BUILD_NUMBER}\" /d:sonar.login=\"${sonarAuthToken}\" /d:sonar.host.url=\"${sonarHostUrl}\""
     
-                            // Bước 3: Build dự án.
                             sh 'dotnet build'
     
-                            // Bước 4: Chạy Unit tests để thu thập dữ liệu coverage và test results
                             sh 'dotnet test'
-    
-                            // Bước 5: Kết thúc phân tích và gửi dữ liệu lên SonarQube
-                            // Cần truyền lại login token ở lệnh end
                             sh "dotnet sonarscanner end /d:sonar.login=\"${sonarAuthToken}\""
                             
                             echo "SonarQube analysis completed!"
