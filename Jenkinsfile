@@ -1,4 +1,3 @@
-       
 pipeline {
     agent any
     
@@ -57,30 +56,6 @@ pipeline {
                 }
             }
         }
-        
-        stage('Docker Build and Deploy') {
-            steps {
-                echo 'Building and deploying Docker containers with docker-compose...'
-                sh "docker-compose down"
-                sh "docker-compose up --build -d"
-            }
-        }
-    }
-    
-    post {
-        success {
-            echo 'Build succeeded!'
-            echo 'SonarQube analysis completed. Check: http://localhost:9000'
-        }
-        failure {
-            echo 'Build failed!'
-            echo 'Check the console output for detailed error information'
-        }
-        unstable {
-            echo 'Build unstable - check SonarQube configuration'
-        }
-    }
-}
         
         stage('Docker Build and Deploy') {
             steps {
