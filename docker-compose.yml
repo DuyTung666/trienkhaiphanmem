@@ -1,54 +1,28 @@
-version: '3.8'
+﻿version: '3.8'
 
 services:
-  # SQL Server Database
-  sqlserver:
+  Ecommerce:
+    build: .
+    image: an27122005/Ecommmerce:latest
+    ports:
+      - "88:80"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ConnectionStrings__DefaultConnection=Server=db;Database=BaiTapWeb;User=sa;Password=An27122005@;TrustServerCertificate=True
+    depends_on:
+      - db
+    restart: unless-stopped
+
+  db:
     image: mcr.microsoft.com/mssql/server:2022-latest
     environment:
       - ACCEPT_EULA=Y
-      - SA_PASSWORD=YourStrong@Passw0rd
-      - MSSQL_PID=Express
+      - SA_PASSWORD=An27122005@
     ports:
       - "1433:1433"
     volumes:
       - sqlserver_data:/var/opt/mssql
-    networks:
-      - ecommerce-network
-
-  # Ecommerce Application
-  ecommerce-app:
-    build: .
-    ports:
-      - "80:80"
-      - "443:443"
-    environment:
-      - ASPNETCORE_ENVIRONMENT=Production
-      - ConnectionStrings__DefaultConnection=Server=sqlserver;Database=BaiTapWeb;User ID=sa;Password=YourStrong@Passw0rd;TrustServerCertificate=True;
-      - RazorPayConfiguration__KeyID=${RAZORPAY_KEY_ID}
-      - RazorPayConfiguration__KeySecret=${RAZORPAY_KEY_SECRET}
-    depends_on:
-      - sqlserver
-    networks:
-      - ecommerce-network
     restart: unless-stopped
-
-  # Nginx Reverse Proxy (Optional)
-  nginx:
-    image: nginx:alpine
-    ports:
-      - "8080:80"
-    volumes:
-      - ./nginx.conf:/etc/nginx/nginx.conf:ro
-    depends_on:
-      - ecommerce-app
-    networks:
-      - ecommerce-network
-    profiles:
-      - production
 
 volumes:
   sqlserver_data:
-
-networks:
-  ecommerce-network:
-    driver: bridge 
