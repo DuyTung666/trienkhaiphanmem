@@ -1,12 +1,12 @@
 ﻿# Sử dụng image SQL Server 2022 chính thức làm base
-FROM mcr.microsoft.com/mssql/server:2022-latest
+FROM mcr.microsoft.com/mssql/server:2019-latest
 
-# Chuyển sang user root để có quyền cài đặt
-USER root
+# Sao chép script restore vào image và đặt quyền thực thi
+COPY restore-database.sh /usr/src/restore-database.sh
+RUN chmod +x /usr/src/restore-database.sh
 
-# Cài đặt các gói phụ thuộc và mssql-tools
-# Các bước này đảm bảo rằng công cụ sqlcmd được cài đặt trong image
-# giúp healthcheck chạy thành công.
+# Sửa CMD để chạy script restore trước và khởi động dịch vụ SQL Server
+CMD ["/bin/bash", "-c", "/usr/src/restore-database.sh & /opt/mssql/bin/sqlservr"]
 RUN apt-get update && \
     apt-get install -y apt-transport-https curl gnupg && \
     curl https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor > /usr/share/keyrings/microsoft.gpg && \

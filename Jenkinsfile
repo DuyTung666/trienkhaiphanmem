@@ -79,12 +79,6 @@ pipeline {
                 bat "docker-compose up --build -d"
         }
             }
-        stage('Restore Database') {
-            steps {
-                echo 'Restoring database from .bak file to SQL Server on Windows...'
-                bat 'sqlcmd -S localhost -U sa -P Password123! -Q "RESTORE DATABASE [BaiTapWeb] FROM DISK=\'D:\\EcommerceS\\backups\\BaiTapWeb.bak\' WITH REPLACE"'
-            }
-        }
     }
     
     post {
