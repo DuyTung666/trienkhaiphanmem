@@ -34,20 +34,23 @@ pipeline {
             steps {
                 script {
                     withSonarQubeEnv('SonarQube') {
-                        // Khối này thêm thư mục công cụ .NET vào PATH
+                        // Thêm thư mục công cụ .NET vào PATH để có thể gọi dotnet-sonarscanner
                         withEnv(["PATH+DOTNET_TOOLS=${HOME}/.dotnet/tools"]) {
                             echo "Starting SonarQube analysis..."
 
                             def sonarHostUrl = env.SONAR_HOST_URL
                             def sonarAuthToken = env.SONAR_AUTH_TOKEN
 
-                            sh 'npm install -g npm'
-                            sh 'node -v'
+                            // Bắt đầu phân tích
                             sh "dotnet sonarscanner begin /k:\"${env.SONAR_PROJECT_KEY}\" /n:\"${env.SONAR_PROJECT_NAME}\" /v:\"${env.BUILD_NUMBER}\" /d:sonar.login=\"${sonarAuthToken}\" /d:sonar.host.url=\"${sonarHostUrl}\""
-    
+
+                            // Build dự án
                             sh 'dotnet build'
-    
+
+                            // Chạy test (nếu bạn muốn phân tích kết quả test)
                             sh 'dotnet test'
+
+                            // Kết thúc phân tích
                             sh "dotnet sonarscanner end /d:sonar.login=\"${sonarAuthToken}\""
                             
                             echo "SonarQube analysis completed!"
