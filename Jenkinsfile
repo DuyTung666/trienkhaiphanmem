@@ -30,7 +30,7 @@ pipeline {
         stage('Setup Tools') {
             steps {
                 echo 'Installing dotnet-sonarscanner...'
-                sh 'dotnet tool install --global dotnet-sonarscanner'
+                bat 'dotnet tool install --global dotnet-sonarscanner'
             }
         }
         
@@ -39,9 +39,9 @@ pipeline {
                 script {
                     // Stage này chỉ dùng để chuẩn bị phân tích SonarQube và build
                     withSonarQubeEnv('SonarQube') {
-                        withEnv(["PATH+DOTNET_TOOLS=${HOME}/.dotnet/tools"]) {
+                        withEnv(["PATH+DOTNET_TOOLS=${env.USERPROFILE}/.dotnet/tools"]) {
                             echo "Preparing SonarQube analysis..."
-                            sh "dotnet sonarscanner begin /k:\"${env.SONAR_PROJECT_KEY}\" /n:\"${env.SONAR_PROJECT_NAME}\" /v:\"${env.BUILD_NUMBER}\" /d:sonar.login=\"${env.SONAR_AUTH_TOKEN}\" /d:sonar.host.url=\"${env.SONAR_HOST_URL}\""
+                            bat "dotnet sonarscanner begin /k:\"${env.SONAR_PROJECT_KEY}\" /n:\"${env.SONAR_PROJECT_NAME}\" /v:\"${env.BUILD_NUMBER}\" /d:sonar.login=\"${env.SONAR_AUTH_TOKEN}\" /d:sonar.host.url=\"${env.SONAR_HOST_URL}\""
                         }
                     }
                 }
@@ -51,10 +51,10 @@ pipeline {
         stage('Build & Test') {
             steps {
                 echo 'Cleaning NuGet cache, restoring, building and testing...'
-                sh 'dotnet nuget locals all --clear'
-                sh 'dotnet restore'
-                sh 'dotnet build'
-                sh 'dotnet test --no-build --verbosity normal'
+                bat 'dotnet nuget locals all --clear'
+                bat 'dotnet restore'
+                bat 'dotnet build'
+                bat 'dotnet test --no-build --verbosity normal'
             }
         }
         
@@ -63,9 +63,9 @@ pipeline {
                 script {
                     // Stage này chỉ dùng để kết thúc và đẩy kết quả lên SonarQube
                     withSonarQubeEnv('SonarQube') {
-                        withEnv(["PATH+DOTNET_TOOLS=${HOME}/.dotnet/tools"]) {
+                        withEnv(["PATH+DOTNET_TOOLS=${env.USERPROFILE}/.dotnet/tools"]) {
                             echo "Publishing SonarQube analysis results..."
-                            sh "dotnet sonarscanner end /d:sonar.login=\"${env.SONAR_AUTH_TOKEN}\""
+                            bat "dotnet sonarscanner end /d:sonar.login=\"${env.SONAR_AUTH_TOKEN}\""
                         }
                     }
                 }
@@ -76,8 +76,8 @@ pipeline {
             
             steps {
                 echo 'Building and deploying Docker containers with docker compose...'
-                sh "docker compose down"
-                sh "docker compose up --build -d"
+                bat "docker-compose down"
+                bat "docker-compose up --build -d"
             }
         }
     }
