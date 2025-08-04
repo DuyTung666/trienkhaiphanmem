@@ -41,7 +41,6 @@ pipeline {
                             def sonarHostUrl = env.SONAR_HOST_URL
                             def sonarAuthToken = env.SONAR_AUTH_TOKEN
 
-                            sh 'dotnet tool install --global dotnet-sonarscanner'
                             sh 'npm install -g npm'
                             sh 'node -v'
                             sh "dotnet sonarscanner begin /k:\"${env.SONAR_PROJECT_KEY}\" /n:\"${env.SONAR_PROJECT_NAME}\" /v:\"${env.BUILD_NUMBER}\" /d:sonar.login=\"${sonarAuthToken}\" /d:sonar.host.url=\"${sonarHostUrl}\""
