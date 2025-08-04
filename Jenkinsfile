@@ -31,6 +31,14 @@ pipeline {
             }
         }
 
+        // Thêm stage này để khôi phục các gói NuGet trước khi build
+        stage('Restore') {
+            steps {
+                echo 'Restoring NuGet packages...'
+                sh 'dotnet restore'
+            }
+        }
+
         stage('Build') {
             steps {
                 echo 'Building the project...'
