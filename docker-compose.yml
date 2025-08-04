@@ -4,7 +4,7 @@
     build: .
     image: an27122005/ecommmerce:latest
     ports:
-      - "88:80"
+      - "88:8080"
     networks:
       - my-network
     environment:
