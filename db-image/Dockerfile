@@ -1,17 +1,11 @@
-﻿FROM mcr.microsoft.com/mssql/server:2019-latest
+﻿# Sử dụng image cơ bản của SQL Server
+FROM mcr.microsoft.com/mssql/server:2019-latest
 
 # Sao chép script restore vào image và đặt quyền thực thi
-COPY restore-database.sh /restore-database.sh
-RUN chmod +x /restore-database.sh
-
-# Cài đặt các công cụ cần thiết
-RUN apt-get update && \
-    apt-get install -y apt-transport-https curl gnupg && \
-    curl https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor > /usr/share/keyrings/microsoft.gpg && \
-    echo "deb [arch=amd64 signed-by=/usr/share/keyrings/microsoft.gpg] https://packages.microsoft.com/ubuntu/22.04/prod jammy main" | tee /etc/apt/sources.list.d/mssql-tools.list && \
-    apt-get update && \
-    apt-get install -y mssql-tools18 unixodbc-dev && \
-    rm -rf /var/lib/apt/lists/*
+# Chú ý: đường dẫn đích đã được sửa thành /var/opt/mssql/
+COPY restore-database.sh /var/opt/mssql/restore-database.sh
+RUN chmod +x /var/opt/mssql/restore-database.sh
 
 # Sửa CMD để chạy script restore trước và khởi động dịch vụ SQL Server
-CMD ["/bin/bash", "-c", "/restore-database.sh & /opt/mssql/bin/sqlservr"]
+# Chú ý: đường dẫn script đã được sửa
+CMD ["/bin/bash", "-c", "/var/opt/mssql/restore-database.sh & /opt/mssql/bin/sqlservr"]
