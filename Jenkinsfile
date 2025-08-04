@@ -73,14 +73,12 @@ pipeline {
         }
         
         stage('Docker Build and Deploy') {
-            
             steps {
                 echo 'Building and deploying Docker containers with docker compose...'
                 bat "docker-compose down"
                 bat "docker-compose up --build -d"
-            }
-        
         }
+            }
         stage('Restore Database') {
             steps {
                 echo 'Restoring database from .bak file to SQL Server on Windows...'
