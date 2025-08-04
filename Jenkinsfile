@@ -73,6 +73,12 @@ pipeline {
         }
         
         stage('Docker Build and Deploy') {
+            agent {
+                docker {
+                    image 'docker/compose:latest'
+                    args '-v /var/run/docker.sock:/var/run/docker.sock'
+                }
+            }
             steps {
                 echo 'Building and deploying Docker containers with docker-compose...'
                 sh "docker-compose down"
