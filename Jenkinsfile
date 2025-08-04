@@ -23,6 +23,21 @@ pipeline {
             }
         }
         
+        // Thêm stage này để cài đặt công cụ dotnet-sonarscanner một lần duy nhất
+        stage('Setup Tools') {
+            steps {
+                echo 'Installing dotnet-sonarscanner...'
+                sh 'dotnet tool install --global dotnet-sonarscanner'
+            }
+        }
+
+        stage('Build') {
+            steps {
+                echo 'Building the project...'
+                sh 'dotnet build'
+            }
+        }
+        
         stage('Test') {
             steps {
                 echo 'Running tests...'
@@ -43,14 +58,14 @@ pipeline {
 
                             // Bắt đầu phân tích
                             sh "dotnet sonarscanner begin /k:\"${env.SONAR_PROJECT_KEY}\" /n:\"${env.SONAR_PROJECT_NAME}\" /v:\"${env.BUILD_NUMBER}\" /d:sonar.login=\"${sonarAuthToken}\" /d:sonar.host.url=\"${sonarHostUrl}\""
-
-                            // Build dự án
+                            
+                            // Thực hiện build lại dự án sau lệnh begin
                             sh 'dotnet build'
 
-                            // Chạy test (nếu bạn muốn phân tích kết quả test)
-                            sh 'dotnet test'
+                            // Chạy test để SonarQube có thể thu thập kết quả
+                            sh 'dotnet test --no-build'
 
-                            // Kết thúc phân tích
+                            // Kết thúc phân tích và gửi kết quả lên SonarQube
                             sh "dotnet sonarscanner end /d:sonar.login=\"${sonarAuthToken}\""
                             
                             echo "SonarQube analysis completed!"
@@ -63,8 +78,8 @@ pipeline {
         stage('Docker Build and Deploy') {
             steps {
                 echo 'Building and deploying Docker containers with docker-compose...'
-                sh 'apt-get update'
-                sh 'apt-get install -y docker-compose'
+                // Chắc chắn rằng docker-compose được cài đặt. Thao tác này có thể được tối ưu sau
+                sh 'apt-get update && apt-get install -y docker-compose'
                 sh "docker-compose down"
                 sh "docker-compose up --build -d"
             }
