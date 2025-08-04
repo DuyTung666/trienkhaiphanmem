@@ -75,9 +75,9 @@ pipeline {
         stage('Docker Build and Deploy') {
             
             steps {
-                echo 'Building and deploying Docker containers with docker-compose...'
-                sh "docker-compose down"
-                sh "docker-compose up --build -d"
+                echo 'Building and deploying Docker containers with docker compose...'
+                sh "docker compose down"
+                sh "docker compose up --build -d"
             }
         }
     }
