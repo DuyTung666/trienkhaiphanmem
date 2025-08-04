@@ -31,10 +31,11 @@ pipeline {
             }
         }
 
-        // Thêm stage này để khôi phục các gói NuGet trước khi build
+        // Thêm stage này để xóa cache NuGet và khôi phục các gói trước khi build
         stage('Restore') {
             steps {
-                echo 'Restoring NuGet packages...'
+                echo 'Cleaning NuGet cache and restoring packages...'
+                sh 'dotnet nuget locals all --clear'
                 sh 'dotnet restore'
             }
         }
