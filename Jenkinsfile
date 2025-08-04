@@ -16,7 +16,7 @@ pipeline {
         SONAR_PROJECT_NAME = "Ecommerce"
 
         // Cập nhật lại URL SonarQube dựa trên tên container
-        SONAR_HOST_URL = "http://sonarqube-server:9000"
+        SONAR_HOST_URL = "http://localhost:9000"
     }
     
     stages {
@@ -85,7 +85,7 @@ pipeline {
     post {
         success {
             echo 'Build succeeded!'
-            echo 'Check SonarQube analysis results at: http://sonarqube-server:9000'
+            echo 'Check SonarQube analysis results at: http://localhost:9000'
         }
         failure {
             echo 'Build failed! Check the console output for detailed error information.'
