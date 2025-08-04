@@ -28,7 +28,6 @@
       - "1433:1433"
     volumes:
       - sqlserver_data:/var/opt/mssql
-      - D:\\backups:/backups
     networks:
       - my-network
     restart: unless-stopped
