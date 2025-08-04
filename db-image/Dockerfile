@@ -2,11 +2,11 @@
 FROM mcr.microsoft.com/mssql/server:2019-latest
 
 # Sao chép script restore vào image và đặt quyền thực thi
-COPY restore-database.sh /usr/src/restore-database.sh
-RUN chmod +x /usr/src/restore-database.sh
+COPY restore-database.sh /restore-database.sh
+RUN chmod +x /restore-database.sh
 
 # Sửa CMD để chạy script restore trước và khởi động dịch vụ SQL Server
-CMD ["/bin/bash", "-c", "/usr/src/restore-database.sh & /opt/mssql/bin/sqlservr"]
+CMD ["/bin/bash", "-c", "/restore-database.sh & /opt/mssql/bin/sqlservr"]
 RUN apt-get update && \
     apt-get install -y apt-transport-https curl gnupg && \
     curl https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor > /usr/share/keyrings/microsoft.gpg && \
