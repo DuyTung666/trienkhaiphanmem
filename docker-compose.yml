@@ -1,6 +1,4 @@
-﻿# Removed version as it's obsolete in newer Docker Compose versions
-
-services:
+﻿services:
   Ecommerce:
     # Dockerfile này là file bạn đã cung cấp, nó được dùng để build ứng dụng .NET
     build: .
@@ -18,7 +16,7 @@ services:
 
   db:
     # Docker Compose sẽ build image từ file Dockerfile trong thư mục ./db-image/
-    build: ./db-image 
+    build: ./db-image
     container_name: mssql-db
     environment:
       - ACCEPT_EULA=Y
@@ -41,55 +39,9 @@ services:
       retries: 5
       start_period: 60s
 
-  sonarqube:
-    image: sonarqube:lts-community
-    container_name: sonarqube
-    ports:
-      - "9000:9000"
-    networks:
-      - my-network
-    environment:
-      - sonar.jdbc.url=jdbc:sqlserver://db:1433;databaseName=sonarqube;trustServerCertificate=true
-      - sonar.jdbc.username=sa
-      - sonar.jdbc.password=Password123!
-      - sonar.es.bootstrap.checks.disable=true
-    volumes:
-      - sonarqube_data:/opt/sonarqube/data
-      - sonarqube_extensions:/opt/sonarqube/extensions
-      - sonarqube_logs:/opt/sonarqube/logs
-    depends_on:
-      - db
-    restart: unless-stopped
-    healthcheck:
-      test: ["CMD-SHELL", "wget -q http://localhost:9000/api/server/version -O /dev/null"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
-  jenkins:
-    image: jenkins/jenkins:lts
-    container_name: jenkins
-    privileged: true
-    user: root
-    ports:
-      - "2020:8080"
-      - "50000:50000"
-    volumes:
-      - jenkins_home:/var/jenkins_home
-      - /var/run/docker.sock:/var/run/docker.sock
-    networks:
-      - my-network
-    depends_on:
-      - sonarqube
-    restart: unless-stopped
-
 networks:
   my-network:
     driver: bridge
 
 volumes:
   sqlserver_data:
-  sonarqube_data:
-  sonarqube_extensions:
-  sonarqube_logs:
-  jenkins_home:
