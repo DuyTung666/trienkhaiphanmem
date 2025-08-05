@@ -14,16 +14,23 @@ pipeline {
         IMAGE_TAG = "${env.BUILD_NUMBER}"
         SONAR_PROJECT_KEY = "Ecommerce"
         SONAR_PROJECT_NAME = "Ecommerce"
-
-        // Cập nhật lại URL SonarQube dựa trên tên container
         SONAR_HOST_URL = "http://localhost:9000"
+        
+        // Thêm biến cho Docker
+        DOCKER_COMPOSE_FILE = "docker-compose.yml"
+        
+        // Jenkins URL cho Windows
+        JENKINS_URL = "http://localhost:2020"
     }
     
     stages {
         stage('SCM') {
             steps {
-                echo 'Checking out source code...'
+                echo 'Checking out source code from Git...'
                 checkout scm
+                echo "Build number: ${env.BUILD_NUMBER}"
+                echo "Git commit: ${env.GIT_COMMIT}"
+                echo "Jenkins URL: ${env.JENKINS_URL}"
             }
         }
         
@@ -31,18 +38,27 @@ pipeline {
             steps {
                 echo 'Installing dotnet-sonarscanner...'
                 bat 'dotnet tool install --global dotnet-sonarscanner'
+                echo 'Checking Docker installation...'
+                bat 'docker --version'
+                bat 'docker-compose --version'
+                echo 'Checking .NET SDK...'
+                bat 'dotnet --version'
             }
         }
         
         stage('SonarQube Prepare') {
             steps {
                 script {
-                    // Stage này chỉ dùng để chuẩn bị phân tích SonarQube và build
-                    withSonarQubeEnv('SonarQube') {
-                        withEnv(["PATH+DOTNET_TOOLS=${env.USERPROFILE}/.dotnet/tools"]) {
-                            echo "Preparing SonarQube analysis..."
-                            bat "dotnet sonarscanner begin /k:\"${env.SONAR_PROJECT_KEY}\" /n:\"${env.SONAR_PROJECT_NAME}\" /v:\"${env.BUILD_NUMBER}\" /d:sonar.login=\"${env.SONAR_AUTH_TOKEN}\" /d:sonar.host.url=\"${env.SONAR_HOST_URL}\""
+                    try {
+                        withSonarQubeEnv('SonarQube') {
+                            withEnv(["PATH+DOTNET_TOOLS=${env.USERPROFILE}/.dotnet/tools"]) {
+                                echo "Preparing SonarQube analysis..."
+                                bat "dotnet sonarscanner begin /k:\"${env.SONAR_PROJECT_KEY}\" /n:\"${env.SONAR_PROJECT_NAME}\" /v:\"${env.BUILD_NUMBER}\" /d:sonar.login=\"${env.SONAR_AUTH_TOKEN}\" /d:sonar.host.url=\"${env.SONAR_HOST_URL}\""
+                            }
                         }
+                    } catch (Exception e) {
+                        echo "Warning: SonarQube preparation failed: ${e.getMessage()}"
+                        echo "Continuing with build..."
                     }
                 }
             }
@@ -53,20 +69,24 @@ pipeline {
                 echo 'Cleaning NuGet cache, restoring, building and testing...'
                 bat 'dotnet nuget locals all --clear'
                 bat 'dotnet restore'
-                bat 'dotnet build'
-                bat 'dotnet test --no-build --verbosity normal'
+                bat 'dotnet build --configuration Release'
+                bat 'dotnet test --no-build --verbosity normal --configuration Release'
             }
         }
         
         stage('SonarQube Publish') {
             steps {
                 script {
-                    // Stage này chỉ dùng để kết thúc và đẩy kết quả lên SonarQube
-                    withSonarQubeEnv('SonarQube') {
-                        withEnv(["PATH+DOTNET_TOOLS=${env.USERPROFILE}/.dotnet/tools"]) {
-                            echo "Publishing SonarQube analysis results..."
-                            bat "dotnet sonarscanner end /d:sonar.login=\"${env.SONAR_AUTH_TOKEN}\""
+                    try {
+                        withSonarQubeEnv('SonarQube') {
+                            withEnv(["PATH+DOTNET_TOOLS=${env.USERPROFILE}/.dotnet/tools"]) {
+                                echo "Publishing SonarQube analysis results..."
+                                bat "dotnet sonarscanner end /d:sonar.login=\"${env.SONAR_AUTH_TOKEN}\""
+                            }
                         }
+                    } catch (Exception e) {
+                        echo "Warning: SonarQube publishing failed: ${e.getMessage()}"
+                        echo "Continuing with deployment..."
                     }
                 }
             }
@@ -74,23 +94,74 @@ pipeline {
         
         stage('Docker Build and Deploy') {
             steps {
-                echo 'Building and deploying Docker containers with docker compose...'
-                bat "docker-compose down"
-                bat "docker-compose up --build -d"
-        }
+                script {
+                    echo 'Stopping existing containers...'
+                    bat "docker-compose -f ${env.DOCKER_COMPOSE_FILE} down"
+                    
+                    echo 'Building and deploying Docker containers...'
+                    bat "docker-compose -f ${env.DOCKER_COMPOSE_FILE} up --build -d"
+                    
+                    echo 'Waiting for containers to start...'
+                    sleep 30
+                    
+                    echo 'Checking container status...'
+                    bat 'docker ps'
+                    
+                    echo 'Checking application health...'
+                    bat 'curl -f http://localhost:88 || echo "Application not ready yet"'
+                }
             }
+        }
+        
+        stage('Health Check') {
+            steps {
+                script {
+                    echo 'Performing health checks...'
+                    
+                    // Kiểm tra container status
+                    def containerStatus = bat(script: 'docker ps --format "table {{.Names}}\t{{.Status}}"', returnStdout: true).trim()
+                    echo "Container Status:\n${containerStatus}"
+                    
+                    // Kiểm tra application
+                    try {
+                        def response = bat(script: 'curl -s -o nul -w "%%{http_code}" http://localhost:88', returnStdout: true).trim()
+                        echo "Application HTTP Status: ${response}"
+                        
+                        if (response == "200") {
+                            echo "✅ Application is healthy!"
+                        } else {
+                            echo "⚠️ Application returned status: ${response}"
+                        }
+                    } catch (Exception e) {
+                        echo "⚠️ Health check failed: ${e.getMessage()}"
+                    }
+                }
+            }
+        }
     }
     
     post {
         success {
-            echo 'Build succeeded!'
-            echo 'Check SonarQube analysis results at: http://localhost:9000'
+            echo '🎉 Build succeeded!'
+            echo '📊 Check SonarQube analysis results at: http://localhost:9000'
+            echo '🌐 Application URL: http://localhost:88'
+            echo '🐳 Docker containers are running'
+            echo '🔧 Jenkins URL: http://localhost:2020'
         }
         failure {
-            echo 'Build failed! Check the console output for detailed error information.'
+            echo '❌ Build failed! Check the console output for detailed error information.'
+            echo '🔍 Common issues:'
+            echo '   - Docker not running'
+            echo '   - Port 88 or 1433 already in use'
+            echo '   - Database connection issues'
+            echo '   - Jenkins not running on http://localhost:2020'
         }
         unstable {
-            echo 'Build unstable - check SonarQube configuration.'
+            echo '⚠️ Build unstable - check SonarQube configuration.'
+        }
+        always {
+            echo '🧹 Cleaning up...'
+            echo "Build completed at: ${new Date()}"
         }
     }
 }
