@@ -118,10 +118,11 @@ pipeline {
                     echo 'Building and deploying Docker containers with docker compose...'
                     
                     // Kiểm tra working directory
-                    bat 'pwd'
+                    bat 'cd'
                     bat 'dir'
                     
-                    // Kiểm tra Docker installation
+                    // Kiểm tra Docker service
+                    bat 'sc query docker || echo "Docker service check failed"'
                     bat 'docker --version'
                     bat 'docker-compose --version'
                     
@@ -132,9 +133,11 @@ pipeline {
                     
                     // Build và deploy với error handling
                     try {
+                        echo 'Stopping existing containers...'
                         bat "docker-compose down"
                         echo 'Docker-compose down completed'
                         
+                        echo 'Building and starting containers...'
                         bat "docker-compose up --build -d"
                         echo 'Docker-compose up completed'
                         
@@ -197,14 +200,6 @@ pipeline {
             echo '🌐 Application URL: http://localhost:88'
             echo '🐳 Docker containers are running'
             echo '🔧 Jenkins URL: http://localhost:2020'
-        }
-        failure {
-            echo '❌ Build failed! Check the console output for detailed error information.'
-            echo '🔍 Common issues:'
-            echo '   - Docker not running'
-            echo '   - Port 88 or 1433 already in use'
-            echo '   - Database connection issues'
-            echo '   - Jenkins not running on http://localhost:2020'
         }
         unstable {
             echo '⚠️ Build unstable - check SonarQube configuration.'
