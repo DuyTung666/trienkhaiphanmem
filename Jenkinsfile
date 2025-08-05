@@ -16,11 +16,7 @@ pipeline {
         SONAR_PROJECT_NAME = "Ecommerce"
         SONAR_HOST_URL = "http://localhost:9000"
         
-        // Thêm biến cho Docker
-        DOCKER_COMPOSE_FILE = "docker-compose.yml"
-        
-        // Jenkins URL cho Windows
-        JENKINS_URL = "http://localhost:2020"
+
     }
     
     stages {
@@ -95,49 +91,13 @@ pipeline {
         stage('Docker Build and Deploy') {
             steps {
                 script {
-                    echo 'Stopping existing containers...'
-                    bat "docker-compose -f ${env.DOCKER_COMPOSE_FILE} down"
-                    
-                    echo 'Building and deploying Docker containers...'
-                    bat "docker-compose -f ${env.DOCKER_COMPOSE_FILE} up --build -d"
-                    
-                    echo 'Waiting for containers to start...'
-                    sleep 30
-                    
-                    echo 'Checking container status...'
-                    bat 'docker ps'
-                    
-                    echo 'Checking application health...'
-                    bat 'curl -f http://localhost:88 || echo "Application not ready yet"'
+                    echo 'Building and deploying Docker containers with docker compose...'
+                    bat "docker-compose down"
+                    bat "docker-compose up --build -d"
                 }
             }
         }
         
-        stage('Health Check') {
-            steps {
-                script {
-                    echo 'Performing health checks...'
-                    
-                    // Kiểm tra container status
-                    def containerStatus = bat(script: 'docker ps --format "table {{.Names}}\t{{.Status}}"', returnStdout: true).trim()
-                    echo "Container Status:\n${containerStatus}"
-                    
-                    // Kiểm tra application
-                    try {
-                        def response = bat(script: 'curl -s -o nul -w "%%{http_code}" http://localhost:88', returnStdout: true).trim()
-                        echo "Application HTTP Status: ${response}"
-                        
-                        if (response == "200") {
-                            echo "✅ Application is healthy!"
-                        } else {
-                            echo "⚠️ Application returned status: ${response}"
-                        }
-                    } catch (Exception e) {
-                        echo "⚠️ Health check failed: ${e.getMessage()}"
-                    }
-                }
-            }
-        }
     }
     
     post {
