@@ -117,21 +117,40 @@ pipeline {
                 script {
                     echo 'Building and deploying Docker containers with docker compose...'
                     
+                    // Kiểm tra working directory
+                    bat 'pwd'
+                    bat 'dir'
+                    
+                    // Kiểm tra Docker installation
+                    bat 'docker --version'
+                    bat 'docker-compose --version'
+                    
                     // Kiểm tra port availability
                     echo 'Checking port availability...'
                     bat 'netstat -ano | findstr :88 || echo "Port 88 is available"'
                     bat 'netstat -ano | findstr :1433 || echo "Port 1433 is available"'
                     
-                    // Build và deploy
-                    bat "docker-compose down"
-                    bat "docker-compose up --build -d"
-                    
-                    // Chờ containers khởi động
-                    echo 'Waiting for containers to start...'
-                    sleep 30
-                    
-                    // Kiểm tra trạng thái containers
-                    bat 'docker ps'
+                    // Build và deploy với error handling
+                    try {
+                        bat "docker-compose down"
+                        echo 'Docker-compose down completed'
+                        
+                        bat "docker-compose up --build -d"
+                        echo 'Docker-compose up completed'
+                        
+                        // Chờ containers khởi động
+                        echo 'Waiting for containers to start...'
+                        sleep 30
+                        
+                        // Kiểm tra trạng thái containers
+                        bat 'docker ps'
+                        
+                    } catch (Exception e) {
+                        echo "Error in Docker deployment: ${e.getMessage()}"
+                        echo "Attempting to show Docker logs..."
+                        bat 'docker-compose logs || echo "No logs available"'
+                        throw e
+                    }
                 }
             }
         }
