@@ -30,6 +30,23 @@ pipeline {
             }
         }
         
+        stage('Cleanup Old Containers') {
+            steps {
+                script {
+                    echo 'Stopping and removing old containers...'
+                    // Dừng và xóa container mssql-db nếu nó tồn tại
+                    bat 'docker stop mssql-db || echo "Container mssql-db not found"'
+                    bat 'docker rm mssql-db || echo "Container mssql-db not found"'
+                    // Lệnh '|| echo' giúp đảm bảo pipeline không bị lỗi nếu container không tồn tại
+                    // Tương tự cho các container khác như ecommerce-ci-cd-Ecommerce-1
+                    bat 'docker stop ecommerce-ci-cd-Ecommerce-1 || echo "Container ecommerce-ci-cd-Ecommerce-1 not found"'
+                    bat 'docker rm ecommerce-ci-cd-Ecommerce-1 || echo "Container ecommerce-ci-cd-Ecommerce-1 not found"'
+                    // Dừng tất cả containers từ docker-compose
+                    bat 'docker-compose down || echo "No containers to stop"'
+                }
+            }
+        }
+        
         stage('Setup Tools') {
             steps {
                 echo 'Installing dotnet-sonarscanner...'
