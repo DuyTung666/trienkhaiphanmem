@@ -40,8 +40,8 @@ pipeline {
                     bat 'docker rm mssql-db || echo "Container mssql-db not found"'
                     
                     // Xóa tất cả containers ecommerce có thể
-                    bat 'docker stop Ecommerce-1 || echo "Container ecommerces-Ecommerce-1 not found"'
-                    bat 'docker rm Ecommerce-1 || echo "Container ecommerces-Ecommerce-1 not found"'
+                    bat 'docker stop ecommerces-Ecommerce-1 || echo "Container ecommerces-Ecommerce-1 not found"'
+                    bat 'docker rm ecommerces-Ecommerce-1 || echo "Container ecommerces-Ecommerce-1 not found"'
                     
                     // Dừng tất cả containers từ docker-compose
                     bat 'docker-compose down || echo "No containers to stop"'
