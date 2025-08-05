@@ -39,12 +39,17 @@ button.accept-policy {
   line-height: inherit;
 }
 
-.footer {
-  position: absolute;
-  bottom: 0;
-  width: 100%;
-  white-space: nowrap;
-  line-height: 60px;
+/* Layout structure */
+.page-wrapper {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.main-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
 }
 
 /* Hiệu ứng cho badge */
@@ -79,7 +84,7 @@ button.accept-policy {
     color: #f1f1f1;
     padding: 40px 0 20px;
     font-family: 'Segoe UI', sans-serif;
-    margin-top: 40px;
+    margin-top: auto;
 }
 
 .footer-container {
