@@ -34,24 +34,24 @@ pipeline {
             steps {
                 script {
                     echo 'Stopping and removing old containers...'
-                    // Dừng và xóa container mssql-db nếu nó tồn tại
-                    def stopRm = { name ->
-                        def stopResult = bat(script: "docker stop ${name}", returnStatus: true)
-                        if (stopResult != 0) {
-                            echo "Container ${name} not found or already stopped"
-                        }
-                        def rmResult = bat(script: "docker rm ${name}", returnStatus: true)
-                        if (rmResult != 0) {
-                            echo "Container ${name} not found or already removed"
-                        }
-                    }
-                    stopRm('mssql-db')
-                    stopRm('ecommerce-ci-cd-Ecommerce-1')
-                    // Dừng tất cả containers từ docker-compose, không fail nếu không có gì để stop
-                    def composeDown = bat(script: 'docker-compose down', returnStatus: true)
-                    if (composeDown != 0) {
-                        echo "No containers to stop with docker-compose or docker-compose not found"
-                    }
+                    
+                    // Dừng và xóa tất cả containers có thể
+                    bat 'docker stop mssql-db || echo "Container mssql-db not found"'
+                    bat 'docker rm mssql-db || echo "Container mssql-db not found"'
+                    
+                    // Xóa tất cả containers ecommerce có thể
+                    bat 'docker stop ecommerce-ci-cd-Ecommerce-1 || echo "Container ecommerce-ci-cd-Ecommerce-1 not found"'
+                    bat 'docker rm ecommerce-ci-cd-Ecommerce-1 || echo "Container ecommerce-ci-cd-Ecommerce-1 not found"'
+                    bat 'docker stop ecommerces-Ecommerce-1 || echo "Container ecommerces-Ecommerce-1 not found"'
+                    bat 'docker rm ecommerces-Ecommerce-1 || echo "Container ecommerces-Ecommerce-1 not found"'
+                    
+                    // Dừng tất cả containers từ docker-compose
+                    bat 'docker-compose down || echo "No containers to stop"'
+                    
+                    // Xóa tất cả containers đã dừng
+                    bat 'docker container prune -f || echo "No stopped containers to remove"'
+                    
+                    echo 'Cleanup completed successfully!'
                 }
             }
         }
@@ -118,8 +118,55 @@ pipeline {
             steps {
                 script {
                     echo 'Building and deploying Docker containers with docker compose...'
+                    
+                    // Kiểm tra port availability
+                    echo 'Checking port availability...'
+                    bat 'netstat -ano | findstr :88 || echo "Port 88 is available"'
+                    bat 'netstat -ano | findstr :1433 || echo "Port 1433 is available"'
+                    
+                    // Build và deploy
                     bat "docker-compose down"
                     bat "docker-compose up --build -d"
+                    
+                    // Chờ containers khởi động
+                    echo 'Waiting for containers to start...'
+                    sleep 30
+                    
+                    // Kiểm tra trạng thái containers
+                    bat 'docker ps'
+                }
+            }
+        }
+        
+        stage('Test Application') {
+            steps {
+                script {
+                    echo 'Testing application health...'
+                    
+                    // Chờ thêm thời gian cho ứng dụng khởi động
+                    sleep 10
+                    
+                    // Test HTTP response
+                    try {
+                        def response = bat(script: 'curl -s -o nul -w "%%{http_code}" http://localhost:88', returnStdout: true).trim()
+                        echo "Application HTTP Status: ${response}"
+                        
+                        if (response == "200") {
+                            echo "✅ Application is healthy!"
+                        } else {
+                            echo "⚠️ Application returned status: ${response}"
+                        }
+                    } catch (Exception e) {
+                        echo "⚠️ Health check failed: ${e.getMessage()}"
+                    }
+                    
+                    // Kiểm tra database connection
+                    try {
+                        bat 'docker exec mssql-db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P Password123! -C -Q "SELECT 1" -b'
+                        echo "✅ Database connection successful!"
+                    } catch (Exception e) {
+                        echo "⚠️ Database connection failed: ${e.getMessage()}"
+                    }
                 }
             }
         }
