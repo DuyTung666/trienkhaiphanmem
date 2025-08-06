@@ -157,6 +157,22 @@ pipeline {
             }
         }
         
+        stage('Test Docker Compose') {
+            steps {
+                script {
+                    echo 'Testing Docker Compose configuration...'
+                    
+                    try {
+                        bat 'docker-compose config'
+                        echo 'Docker Compose configuration is valid'
+                    } catch (Exception e) {
+                        echo "Docker Compose config error: ${e.getMessage()}"
+                        throw e
+                    }
+                }
+            }
+        }
+        
         stage('Docker Build and Deploy') {
             steps {
                 script {
@@ -176,31 +192,47 @@ pipeline {
                     bat 'netstat -ano | findstr :88 || echo "Port 88 is available"'
                     bat 'netstat -ano | findstr :1433 || echo "Port 1433 is available"'
                     
-                    // Build và deploy với error handling
+                    // Build và deploy với error handling từng bước
                     try {
-                        echo 'Stopping existing containers...'
+                        echo 'Step 1: Stopping existing containers...'
                         bat "docker-compose down"
-                        echo 'Docker-compose down completed'
+                        echo 'Step 1 completed: Docker-compose down'
                         
-                        echo 'Building and starting containers...'
+                        echo 'Step 2: Building and starting containers...'
                         bat "docker-compose up --build -d"
-                        echo 'Docker-compose up completed'
+                        echo 'Step 2 completed: Docker-compose up'
                         
-                        // Chờ containers khởi động
-                        echo 'Waiting for containers to start...'
+                        echo 'Step 3: Waiting for containers to start...'
                         sleep 30
                         
-                        // Kiểm tra trạng thái containers
+                        echo 'Step 4: Checking container status...'
                         bat 'docker ps'
+                        echo 'Step 4 completed: Container status checked'
                         
                     } catch (Exception e) {
                         echo "Error in Docker deployment: ${e.getMessage()}"
+                        echo "Step that failed: ${e.getMessage()}"
+                        
                         echo "Attempting to show Docker logs..."
                         try {
                             bat 'docker-compose logs'
                         } catch (Exception logError) {
                             echo "No logs available: ${logError.getMessage()}"
                         }
+                        
+                        echo "Debug information:"
+                        try {
+                            bat 'docker-compose ps'
+                        } catch (Exception psError) {
+                            echo "Cannot get compose ps: ${psError.getMessage()}"
+                        }
+                        
+                        try {
+                            bat 'docker-compose config'
+                        } catch (Exception configError) {
+                            echo "Cannot get compose config: ${configError.getMessage()}"
+                        }
+                        
                         throw e
                     }
                 }
