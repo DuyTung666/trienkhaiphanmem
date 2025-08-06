@@ -38,7 +38,7 @@ pipeline {
                     try {
                         bat 'docker --version'
                         bat 'docker-compose --version'
-                        bat 'sc query docker'
+                        bat 'tasklist | findstr "Docker Desktop"'
                         echo 'Docker is available and running'
                     } catch (Exception e) {
                         echo "Docker check failed: ${e.getMessage()}"
@@ -166,8 +166,8 @@ pipeline {
                     bat 'cd'
                     bat 'dir'
                     
-                    // Kiểm tra Docker service
-                    bat 'sc query docker || echo "Docker service check failed"'
+                    // Kiểm tra Docker service (Docker Desktop)
+                    bat 'tasklist | findstr "Docker Desktop" || echo "Docker Desktop not running"'
                     bat 'docker --version'
                     bat 'docker-compose --version'
                     
@@ -196,7 +196,11 @@ pipeline {
                     } catch (Exception e) {
                         echo "Error in Docker deployment: ${e.getMessage()}"
                         echo "Attempting to show Docker logs..."
-                        bat 'docker-compose logs || echo "No logs available"'
+                        try {
+                            bat 'docker-compose logs'
+                        } catch (Exception logError) {
+                            echo "No logs available: ${logError.getMessage()}"
+                        }
                         throw e
                     }
                 }
