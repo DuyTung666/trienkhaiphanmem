@@ -14,10 +14,9 @@
     depends_on:
       - db
     restart: unless-stopped
-    # Application will start automatically
+    
 
   db:
-    # Docker Compose sẽ build image từ file Dockerfile trong thư mục ./db-image/
     image: mcr.microsoft.com/mssql/server:2022-latest
     container_name: mssql-db
     environment:
