@@ -30,24 +30,69 @@ pipeline {
             }
         }
         
+        stage('Check Docker') {
+            steps {
+                script {
+                    echo 'Checking Docker installation and service...'
+                    
+                    try {
+                        bat 'docker --version'
+                        bat 'docker-compose --version'
+                        bat 'sc query docker'
+                        echo 'Docker is available and running'
+                    } catch (Exception e) {
+                        echo "Docker check failed: ${e.getMessage()}"
+                        echo 'Continuing with build...'
+                    }
+                }
+            }
+        }
+        
         stage('Cleanup Old Containers') {
             steps {
                 script {
                     echo 'Stopping and removing old containers...'
                     
-                    // Dừng và xóa tất cả containers có thể
-                    bat 'docker stop mssql-db || echo "Container mssql-db not found"'
-                    bat 'docker rm mssql-db || echo "Container mssql-db not found"'
+                    // Dừng và xóa tất cả containers có thể với error handling
+                    try {
+                        bat 'docker stop mssql-db'
+                        bat 'docker rm mssql-db'
+                        echo 'Container mssql-db cleaned up'
+                    } catch (Exception e) {
+                        echo 'Container mssql-db not found or already stopped'
+                    }
                     
-                    // Xóa tất cả containers ecommerce có thể
-                    bat 'docker stop ecommerces-Ecommerce-1 || echo "Container ecommerces-Ecommerce-1 not found"'
-                    bat 'docker rm ecommerces-Ecommerce-1 || echo "Container ecommerces-Ecommerce-1 not found"'
+                    try {
+                        bat 'docker stop ecommerces-Ecommerce-1'
+                        bat 'docker rm ecommerces-Ecommerce-1'
+                        echo 'Container ecommerces-Ecommerce-1 cleaned up'
+                    } catch (Exception e) {
+                        echo 'Container ecommerces-Ecommerce-1 not found or already stopped'
+                    }
+                    
+                    try {
+                        bat 'docker stop ecommerce-ci-cd-Ecommerce-1'
+                        bat 'docker rm ecommerce-ci-cd-Ecommerce-1'
+                        echo 'Container ecommerce-ci-cd-Ecommerce-1 cleaned up'
+                    } catch (Exception e) {
+                        echo 'Container ecommerce-ci-cd-Ecommerce-1 not found or already stopped'
+                    }
                     
                     // Dừng tất cả containers từ docker-compose
-                    bat 'docker-compose down || echo "No containers to stop"'
+                    try {
+                        bat 'docker-compose down'
+                        echo 'Docker-compose down completed'
+                    } catch (Exception e) {
+                        echo 'No docker-compose containers to stop'
+                    }
                     
                     // Xóa tất cả containers đã dừng
-                    bat 'docker container prune -f || echo "No stopped containers to remove"'
+                    try {
+                        bat 'docker container prune -f'
+                        echo 'Stopped containers cleaned up'
+                    } catch (Exception e) {
+                        echo 'No stopped containers to remove'
+                    }
                     
                     echo 'Cleanup completed successfully!'
                 }
