@@ -180,7 +180,7 @@ pipeline {
                 bat "docker-compose up --build -d"
                 }
             }
-        }
+        
         
         stage('Test Application') {
             steps {
