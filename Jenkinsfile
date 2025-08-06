@@ -175,66 +175,9 @@ pipeline {
         
         stage('Docker Build and Deploy') {
             steps {
-                script {
-                    echo 'Building and deploying Docker containers with docker compose...'
-                    
-                    // Kiểm tra working directory
-                    bat 'cd'
-                    bat 'dir'
-                    
-                    // Kiểm tra Docker service (Docker Desktop)
-                    bat 'tasklist | findstr "Docker Desktop" || echo "Docker Desktop not running"'
-                    bat 'docker --version'
-                    bat 'docker-compose --version'
-                    
-                    // Kiểm tra port availability
-                    echo 'Checking port availability...'
-                    bat 'netstat -ano | findstr :88 || echo "Port 88 is available"'
-                    bat 'netstat -ano | findstr :1433 || echo "Port 1433 is available"'
-                    
-                    // Build và deploy với error handling từng bước
-                    try {
-                        echo 'Step 1: Stopping existing containers...'
-                        bat "docker-compose down"
-                        echo 'Step 1 completed: Docker-compose down'
-                        
-                        echo 'Step 2: Building and starting containers...'
-                        bat "docker-compose up --build -d"
-                        echo 'Step 2 completed: Docker-compose up'
-                        
-                        echo 'Step 3: Waiting for containers to start...'
-                        sleep 30
-                        
-                        echo 'Step 4: Checking container status...'
-                        bat 'docker ps'
-                        echo 'Step 4 completed: Container status checked'
-                        
-                    } catch (Exception e) {
-                        echo "Error in Docker deployment: ${e.getMessage()}"
-                        echo "Step that failed: ${e.getMessage()}"
-                        
-                        echo "Attempting to show Docker logs..."
-                        try {
-                            bat 'docker-compose logs'
-                        } catch (Exception logError) {
-                            echo "No logs available: ${logError.getMessage()}"
-                        }
-                        
-                        echo "Debug information:"
-                        try {
-                            bat 'docker-compose ps'
-                        } catch (Exception psError) {
-                            echo "Cannot get compose ps: ${psError.getMessage()}"
-                        }
-                        
-                        try {
-                            bat 'docker-compose config'
-                        } catch (Exception configError) {
-                            echo "Cannot get compose config: ${configError.getMessage()}"
-                        }
-                        
-                        throw e
-                    }
+                echo 'Building and deploying Docker containers with docker compose...'
+                bat "docker-compose down"
+                bat "docker-compose up --build -d"
                 }
             }
         }
